@@ -36,7 +36,7 @@ var ServicePanel = class ServicePanel {
         header.add_child(close);
         this.root.add_child(header);
         const scroll = new St.ScrollView({
-            overlay_scrollbars: false,
+            overlay_scrollbars: true,
             style_class: 'pingoose-service-scroll',
         });
         scroll.set_policy(St.PolicyType.NEVER, St.PolicyType.AUTOMATIC);

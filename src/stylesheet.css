@@ -655,9 +655,11 @@
 .pingoose-service-scroll {
     max-height: 440px;
 }
+.pingoose-service-scroll StScrollBar {
+    min-width: 8px;
+}
 .pingoose-service-cards {
     spacing: 8px;
-    padding-right: 12px;
 }
 .pingoose-service-card {
     border-radius: 12px;

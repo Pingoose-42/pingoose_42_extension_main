@@ -6,6 +6,7 @@ const messages = [];
 let callbacks = [];
 let saved = null;
 let clock = 100;
+let wallTime = Date.parse('2026-10-18T12:00:00Z');
 const Client = moduleExport('worker/agenda.js', 'AgendaClient', {
     imports: {
         gi: {
@@ -32,6 +33,7 @@ const createClient = () =>
     new Client(worker, {
         emit: (message) => messages.push(message),
         now: () => clock,
+        wallTime: () => wallTime,
         isStopped: () => false,
     });
 let client = createClient();
@@ -68,6 +70,12 @@ assert.equal(notices().length, 1);
 assert.equal(notices()[0].id, 'agenda:1');
 run([event]);
 assert.equal(notices().length, 1);
+wallTime = Date.parse(event.end_at) - 1;
+run([], [event]);
+assert.equal(snapshot().rows[0].feedback, false);
+assert.equal(notices().length, 1);
+assert.deepEqual(saved.agendaFeedbackIds, []);
+wallTime += 1;
 run([event], [event]);
 assert.equal(snapshot().rows.length, 1);
 assert.equal(snapshot().rows[0].feedback, true);

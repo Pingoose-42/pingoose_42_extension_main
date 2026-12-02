@@ -5,10 +5,11 @@ const Model = imports.models.evaluations;
 const Agenda = imports.models.agenda;
 
 var AgendaClient = class AgendaClient {
-    constructor(worker, { emit, now, isStopped }) {
+    constructor(worker, { emit, now, isStopped, wallTime = Date.now }) {
         this.worker = worker;
         this.emit = emit;
         this.now = now;
+        this.wallTime = wallTime;
         this.isStopped = isStopped;
         this.pending = false;
         this.mutating = false;
@@ -113,8 +114,16 @@ var AgendaClient = class AgendaClient {
             try {
                 // Replace only after both snapshots succeed; errors must not erase the list.
                 // Keep required feedback ahead of upcoming events within the UI's 100-row limit.
-                const merged = new Map(results[1].map((row) => [row.id, row]));
+                const time = this.wallTime();
+                const merged = new Map(
+                    results[1]
+                        .filter((row) => Date.parse(row.end) <= time)
+                        .map((row) => [row.id, row])
+                );
                 for (const row of results[0]) if (!merged.has(row.id)) merged.set(row.id, row);
+                for (const row of results[1]) {
+                    if (!merged.has(row.id)) merged.set(row.id, { ...row, feedback: false });
+                }
                 const rows = [...merged.values()].slice(0, 100);
                 const state = Model.advanceSeen(worker.readState(), identity.subject, []).state;
                 const seen = new Set(state.agendaIds);
