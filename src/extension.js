@@ -76,10 +76,15 @@ class Pingoose {
         const reminders = new Me.imports.services.startReminders.Controller(settings, (message) =>
             notifications.onNotificationMessage(message)
         );
+        const clock = new Me.imports.services.alarmTimer.Controller((message) =>
+            notifications.onNotificationMessage(message)
+        );
+        const alarmPanel = new Me.imports.ui.alarmTimer.Panel(indicator, clock);
         visibility = new Me.imports.ui.visibility.VisibilityManager(indicator, settings, {
             chatPanel: chat,
             servicePanel: services,
             projectPanel: projects,
+            alarmPanel,
             layoutManager: layout,
             getEvaluations: () => evaluations.evaluations,
             getAgenda: () => agenda.agenda,
@@ -93,15 +98,23 @@ class Pingoose {
         );
         const clear = () => {
             projects.reset();
+            alarmPanel.close();
             chat.reset();
             slots.clear();
             calendar.clear();
             agenda.clear();
             evaluations.clear();
-            notifications.clear();
+            notifications.clear(!reset?.active);
             indicator.resetProfile();
         };
+        const releaseNotes = new Me.imports.services.releaseNotes.Controller((message) =>
+            notifications.onNotificationMessage(message)
+        );
         const updater = new Me.imports.services.updater.Updater(settings, (commit) => {
+            if (commit.version) {
+                releaseNotes.installed(commit);
+                return;
+            }
             Me.imports.models.updateCards.bodies(commit).forEach((body, index) =>
                 notifications.onNotificationMessage({
                     type: 'notification',
@@ -121,6 +134,8 @@ class Pingoose {
                 notifications.resetPresentation();
             },
             refresh: () => {
+                clock.reload();
+                alarmPanel.tick(Date.now());
                 services.render();
                 settingsMenu.refreshAppearance();
             },
@@ -192,6 +207,11 @@ class Pingoose {
                 agenda.updateAgendaTimes();
                 slots.pollSlotsIfDue();
                 tickReminders();
+                if (!reset.active) {
+                    const now = Date.now();
+                    clock.tick(now);
+                    alarmPanel.tick(now);
+                }
                 return GLib.SOURCE_CONTINUE;
             }),
         ];
@@ -200,6 +220,7 @@ class Pingoose {
             session,
             reset,
             updater,
+            releaseNotes,
             settingsMenu,
             calendarPrompt,
             calendar,
@@ -208,6 +229,7 @@ class Pingoose {
             scrollbars,
             bannerDuration,
             projects,
+            alarmPanel,
             services,
             chat,
             notifications,
@@ -219,10 +241,12 @@ class Pingoose {
             indicator,
         ];
         notifications.restoreCardState();
+        alarmPanel.tick(Date.now());
         notifications.renderCards();
         evaluations.renderEvaluations();
         bridge.start();
         reset.request();
+        if (!reset.active) releaseNotes.showForLogin();
     }
 
     disable() {

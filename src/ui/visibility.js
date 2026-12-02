@@ -7,6 +7,7 @@ var Controller = class Controller {
         this._chatPanel = options.chatPanel || null;
         this._servicePanel = options.servicePanel || null;
         this._projectPanel = options.projectPanel || null;
+        this._alarmPanel = options.alarmPanel || null;
         this._layoutManager = options.layoutManager || null;
         this._getEvaluationsCallback = options.getEvaluations || (() => []);
         this._getAgendaCallback = options.getAgenda || (() => []);
@@ -97,6 +98,7 @@ var Controller = class Controller {
         this._chatPanel?.sync();
         this._servicePanel?.sync();
         this._projectPanel?.sync();
+        this._alarmPanel?.sync();
         this._updatePanelLabel();
         const indicator = this._indicator;
         const enabled = (key) =>
@@ -138,7 +140,10 @@ var Controller = class Controller {
 
         const evaluationsVisible = !indicator.loginOnly && !!evals.length && enabled('evaluations');
         const notificationsVisible =
-            !indicator.loginOnly && !!notifications.length && enabled('notifications');
+            enabled('notifications') &&
+            (indicator.loginOnly
+                ? notifications.some((row) => row.category === 'release')
+                : !!notifications.length);
         const agendaVisible = !indicator.loginOnly && !!agenda.length && enabled('agenda');
 
         if (indicator.agendaItem?.actor) indicator.agendaItem.actor.visible = agendaVisible;

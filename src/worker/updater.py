@@ -62,7 +62,13 @@ def validate_configuration(config):
     branch = config.get('branch', 'main')
     if not isinstance(branch, str) or not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}', branch) or '..' in branch or branch.endswith('/'):
         raise UpdateError('Invalid update branch.')
-    return {'repository': repository, 'branch': branch}
+    result = {'repository': repository, 'branch': branch}
+    channel = config.get('channel')
+    if channel not in (None, 'releases'):
+        raise UpdateError('Invalid update channel.')
+    if channel:
+        result['channel'] = channel
+    return result
 
 
 def configuration(root):
@@ -134,14 +140,21 @@ def download_source(config, sha, destination, open_url=urllib.request.urlopen):
         raise UpdateError(f'Could not download or extract the source: {error}') from error
 
 
-def install_source(config, sha, run, fetch=download_source, parent=None):
+def install_source(config, sha, run, fetch=download_source, parent=None, version=None):
     config = validate_configuration(config)
     sha = validate_commit(sha)
     with tempfile.TemporaryDirectory(prefix='source-', dir=parent) as temporary:
         source = Path(temporary) / 'source'
         fetch(config, sha, source)
+        if version and load_json(source / 'src/config/release.json', {}).get('version') != version:
+            raise UpdateError('The source version does not match the approved release tag.')
         # Keep custom update sources and the installed revision after extraction.
         (source / 'src/config').mkdir(parents=True, exist_ok=True)
+        declared = load_json(source / 'src/config/update.json', {})
+        if (not config.get('channel') and declared.get('channel') == 'releases'
+                and declared.get('repository') == config['repository']
+                and declared.get('branch', 'main') == config['branch']):
+            config['channel'] = 'releases'
         save_json(source / 'src/config/update.json', config)
         save_json(source / SOURCE_RECEIPT, {'source': config, 'sha': sha})
         run(['bash', './src/scripts/install.sh'], cwd=str(source), timeout=300)
@@ -191,12 +204,54 @@ def github(config, route):
         raise UpdateError('Could not contact GitHub. The next login will try again.') from error
 
 
-def check(config, state, path, login, api=github, force=False, installed=None):
+def release_version(value):
+    if not isinstance(value, str):
+        return None
+    part = r'(0|[1-9][0-9]{0,5})'
+    match = re.fullmatch(r'\.'.join([part] * 3), value)
+    return tuple(map(int, match.groups())) if match else None
+
+
+def check_release(config, state, path, api, current_version):
+    current = release_version(current_version)
+    if not current:
+        raise UpdateError('The installed release version is missing or invalid.')
+    try:
+        release = api(config, 'releases/latest')
+    except UpdateError as error:
+        if str(error) != 'GitHub update check failed (HTTP 404).':
+            raise
+        release = {}
+    tag = release.get('tag_name')
+    latest = release_version(tag[1:]) if isinstance(tag, str) and tag.startswith('v') else None
+    state.update(source=dict(config), candidate=None)
+    if latest and latest > current and not release.get('draft') and not release.get('prerelease'):
+        revision = api(config, 'commits/' + urllib.parse.quote(tag, safe=''))
+        sha = validate_commit(revision.get('sha'))
+        candidate = {'sha': sha, 'version': tag[1:], 'message': 'Pingoose ' + tag[1:]}
+        state['candidate'] = candidate
+        save_json(path, state)
+        return {'status': 'available', 'commit': candidate, **config}
+    save_json(path, state)
+    return {'status': 'current'}
+
+
+def claim_notes(path, login, version):
+    previous = load_json(path, {})
+    if previous.get('session') == login and previous.get('version') == version:
+        return {'status': 'skipped'}
+    save_json(path, {'session': login, 'version': version})
+    return {'status': 'notes', 'banner': previous.get('version') != version}
+
+
+def check(config, state, path, login, api=github, force=False, installed=None, current_version=None):
     if not force and state.get('session') == login:
         return {'status': 'skipped'}
     state['session'] = login
     # Record the attempt before network I/O, so toggling the extension cannot repeat it.
     save_json(path, state)
+    if config.get('channel') == 'releases':
+        return check_release(config, state, path, api, current_version)
     latest = api(config, 'commits/' + urllib.parse.quote(config['branch'], safe=''))
     sha = latest.get('sha', '')
     if not re.fullmatch('[0-9a-f]{40}', sha):
@@ -266,7 +321,7 @@ def install(config, state, path, approved, run=run_command, fetch=download_sourc
     if state.get('source') != config or not candidate or candidate.get('sha') != approved:
         raise UpdateError('The approved update no longer matches the configured repository.')
     # Fetch the approved revision even if the branch has moved since the prompt.
-    install_source(config, approved, run, fetch, parent=path.parent)
+    install_source(config, approved, run, fetch, parent=path.parent, version=candidate.get('version'))
     state.update(baseline=candidate, installed=candidate, candidate=None)
     save_json(path, state)
     return {'status': 'installed', 'commit': candidate}
@@ -274,8 +329,9 @@ def install(config, state, path, approved, run=run_command, fetch=download_sourc
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['check', 'install', 'bootstrap'])
+    parser.add_argument('action', choices=['check', 'install', 'bootstrap', 'notes'])
     parser.add_argument('--commit')
+    parser.add_argument('--version')
     parser.add_argument('--force', action='store_true')
     parser.add_argument('--repository')
     parser.add_argument('--branch', default='main')
@@ -300,11 +356,16 @@ def main(args):
             install_source(config, args.commit,
                            lambda *a, **kw: run_command(*a, **kw, quiet=False), parent=directory)
             return {'status': 'installed'}
+        if args.action == 'notes':
+            if not release_version(args.version):
+                raise UpdateError('Invalid release note version.')
+            return claim_notes(directory / 'notes.json', session_key(), args.version)
         config = configuration(root)
         state = load_json(path, {})
         if args.action == 'check':
             return check(config, state, path, session_key(), force=args.force,
-                         installed=load_json(root / 'config/installed.json'))
+                         installed=load_json(root / 'config/installed.json'),
+                         current_version=load_json(root / 'config/release.json', {}).get('version'))
         return install(config, state, path, args.commit)
 
 

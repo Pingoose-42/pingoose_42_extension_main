@@ -43,6 +43,12 @@ var Indicator = GObject.registerClass(
             this.loadingIcon = Me.imports.ui.spinner.create(20);
             this.loadingIcon.hide();
             box.add_child(this.loadingIcon);
+            this.timerText = new St.Label({
+                visible: false,
+                y_align: Clutter.ActorAlign.CENTER,
+                style_class: 'pingoose-timer-status',
+            });
+            box.add_child(this.timerText);
             this.count = new St.Label({
                 text: '42',
                 y_align: Clutter.ActorAlign.CENTER,
@@ -226,7 +232,13 @@ var Indicator = GObject.registerClass(
                 vertical: true,
                 style_class: 'pingoose-overview-column pingoose-logtime-column',
             });
-            this.logtimeTitle = new St.Label({ text: '', style_class: 'pingoose-heading' });
+            this.logtimeTitle = new St.Button({
+                label: '',
+                can_focus: true,
+                accessible_name: 'Toggle Alarm & Timer',
+                x_align: Clutter.ActorAlign.START,
+                style_class: 'pingoose-project-heading',
+            });
             this.monthTime = new St.Label({ text: '—', style_class: 'pingoose-study-value' });
             this.todayTime = new St.Label({
                 text: 'Today: —',
@@ -481,9 +493,14 @@ var Indicator = GObject.registerClass(
             this.count.text = '42';
         }
 
+        setTimerText(text) {
+            this.timerText.text = text;
+            this.timerText.visible = !!text;
+        }
+
         refreshLogtimeTitle() {
             const month = new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date());
-            this.logtimeTitle.text = `Logtime: ${month}`;
+            this.logtimeTitle.label = `Logtime: ${month}`;
         }
 
         updateProfile(data) {

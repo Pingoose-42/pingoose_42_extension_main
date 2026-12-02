@@ -35,15 +35,19 @@ var Controller = class Controller {
     }
 
     get notifications() {
-        return this._notifications;
+        return this._indicator?.loginOnly
+            ? this._notifications.filter((row) => row.category === 'release')
+            : this._notifications;
     }
     get unreadIds() {
         return this._unreadIds;
     }
 
     markRead() {
-        this._unreadIds.clear();
-        for (const notification of this._notifications) notification.unread = false;
+        for (const notification of this.notifications) {
+            this._unreadIds.delete(notification.id);
+            notification.unread = false;
+        }
         this._saveCardState();
         this._updatePanelLabelCallback?.();
     }
@@ -55,10 +59,12 @@ var Controller = class Controller {
         this._cardArchiveFailed = false;
     }
 
-    clear() {
-        this._notifications = [];
-        this._unreadIds = new Set();
-        this._receivedNotificationIds = new Set();
+    clear(keepRelease = false) {
+        this._notifications = keepRelease
+            ? this._notifications.filter((row) => row.category === 'release')
+            : [];
+        this._unreadIds = new Set(this._notifications.filter((row) => row.unread).map((row) => row.id));
+        this._receivedNotificationIds = new Set(this._notifications.map((row) => row.id));
         this._renderCards();
     }
 
@@ -83,7 +89,14 @@ var Controller = class Controller {
             return;
         }
         this._receivedNotificationIds ||= new Set();
-        if (
+        const release = message.category === 'release';
+        if (release && message.refresh === true) {
+            this._receivedNotificationIds.delete(message.id);
+            this._notifications = this._notifications.filter((row) => row.id !== message.id);
+        }
+        if (release) {
+            if (message.banner === true) this._showBanner(message);
+        } else if (
             this._receivedNotificationIds.has(message.id) ||
             this._notifications.some((item) => item.id === message.id)
         )
@@ -113,6 +126,7 @@ var Controller = class Controller {
                 .imports.models.startReminders.immediateAllowed(message, this._settings) &&
             message.category !== 'update' &&
             (message.test ||
+                message.category === 'clock' ||
                 this._settings?.get_boolean(
                     message.category === 'agenda' ? 'notify-agenda' : 'notify-evaluations'
                 ))
@@ -132,15 +146,20 @@ var Controller = class Controller {
             const store =
                 imports.misc.extensionUtils.getCurrentExtension().imports.services.cardStore;
             if (this._indicator?.loginOnly) {
-                const updates = this._notifications.filter((row) => row.category === 'update');
-                if (!updates.length) return;
+                const local = this._notifications.filter((row) =>
+                    ['update', 'clock', 'release'].includes(row.category)
+                );
                 const old = store.read() || { notifications: [], received: [], tests: [] };
-                const ids = new Set(updates.map((row) => row.id));
+                if (!local.length && !old.notifications.some((row) => row.category === 'release'))
+                    return;
+                const ids = new Set(local.map((row) => row.id));
                 store.write({
                     ...old,
                     notifications: [
-                        ...updates,
-                        ...old.notifications.filter((row) => !ids.has(row.id)),
+                        ...local,
+                        ...old.notifications.filter(
+                            (row) => row.category !== 'release' && !ids.has(row.id)
+                        ),
                     ],
                     received: [...new Set([...old.received, ...ids])],
                 });
@@ -279,8 +298,9 @@ var Controller = class Controller {
 
         this._updatePanelLabelCallback?.();
 
-        if (!this._notifications.length) return;
-        for (const notification of this._notifications) {
+        const visible = this.notifications;
+        if (!visible.length) return;
+        for (const notification of visible) {
             this._renderNotificationCard(notification, indicator);
         }
         const footer = new PopupMenu.PopupBaseMenuItem({ reactive: false, can_focus: false });
@@ -294,8 +314,9 @@ var Controller = class Controller {
             style_class: 'pingoose-clear-button',
         });
         clear.connect('clicked', () => {
-            this._notifications = [];
-            this._unreadIds = new Set();
+            const visibleIds = new Set(this.notifications.map((row) => row.id));
+            this._notifications = this._notifications.filter((row) => !visibleIds.has(row.id));
+            for (const id of visibleIds) this._unreadIds.delete(id);
             this._saveCardState?.();
             this._renderCards();
         });
@@ -332,9 +353,11 @@ var Controller = class Controller {
         item.add_child(dismiss);
         card.add_child(
             new St.Label({
-                text: notification.id?.startsWith('start:')
-                    ? `42 · ${notification.id.startsWith('start:agenda:') ? 'Agenda starting soon' : 'Evaluation starting soon'}`
-                    : notification.test
+                text: notification.category === 'release'
+                    ? notification.title || 'Pingoose 업데이트'
+                    : notification.id?.startsWith('start:')
+                      ? `42 · ${notification.id.startsWith('start:agenda:') ? 'Agenda starting soon' : 'Evaluation starting soon'}`
+                      : notification.test
                       ? 'Test Notification'
                       : notification.category === 'update'
                         ? 'A new update was installed'

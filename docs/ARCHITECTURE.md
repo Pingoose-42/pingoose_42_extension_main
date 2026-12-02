@@ -46,6 +46,7 @@ Pingoose는 GNOME Shell UI와 별도 GTK/WebKit 워커로 실행됩니다. 설�
 - 알림 매니저는 카드 저장과 배너 정책을 소유하고, 화면 플래시는 별도 컨트롤러에 위임합니다. 아젠다 피드백의 Write Feedback 버튼은 카드·배너에서 같은 액션을 사용합니다. 아젠다 카드와 알림은 `models/agenda.js`의 `agendaFeedbackUrl()`을 공유합니다. [Intra Home 위젯의 Feedback 링크](https://profile-v3.intra.42.fr/assets/Home-3667200d.js)와 동일하게 `https://projects.intra.42.fr/events/<id>/feedbacks/new`를 기존 `service:open` 경로로 엽니다. 구독 ID나 행사/시험 종류가 아니라 일정 ID를 사용하며, 클릭으로 피드백 완료나 카드 삭제를 처리하지 않습니다.
 - 저장된 테스트 평가 복원은 알림 매니저가 주입받은 `restoreTests` 콜백으로 평가 매니저에 전달합니다.
 - 로그타임 합산은 `models/logtime.js`의 순수 계산입니다. 워커는 서버 응답과 설정값을 전달합니다.
+- 로그타임 월 버튼은 `ui/alarmTimer.js` 패널을 엽니다. 알람 입력은 `ui/alarmTimerEditor.js`, 단일 스톱워치와 카운트다운 화면은 `ui/timer.js`가 담당합니다. `models/alarmTimer.js`는 현지 날짜, 반복 일정, 타이머 경과 시간을 계산합니다. `services/alarmTimer.js`는 `$XDG_STATE_HOME/pingoose/alarm-timer.json`(기본 `~/.local/state/pingoose/alarm-timer.json`)에 상태를 저장하고 공통 시계에서 만료를 검사합니다. 완료된 카운트다운과 날짜 지정 알람은 상태에서 제거되며 알림 매니저가 카드와 배너를 처리합니다.
 - 메모의 개별 할 일 분리와 그룹화는 `models/projectNotes.js`, 파일 권한·원자적 저장·읽기는 `services/projectNotes.js`에 있습니다. 기존 저장 경로와 형식은 유지합니다.
 - 클러스터 수집기는 Meta 쿠키만 사용하고 프로필 bearer 토큰을 전송하지 않습니다. 캠퍼스 캐시와 요청 취소는 수집기가 소유합니다.
 - 평가 상대 조회는 캐시된 이름과 사진을 재사용하고 좌석 상태만 갱신합니다. 동일 평가의 중복 조회와 느린 DOM 응답의 중복 요청을 막습니다. `models/counterpart.js`는 아직 유효한 평가에만 조회 결과를 반영하고, 명확한 오프라인 결과가 없으면 확인된 좌석을 유지합니다.
@@ -92,4 +93,8 @@ npm run format
 
 ## 설치 및 업데이트
 
-루트 `install.sh`는 로컬에서는 `src/scripts/install.sh`로 설치합니다. 단독 실행 시에는 원격 `main`의 커밋 SHA와 `worker/updater.py`를 받아 bootstrap을 실행합니다. 소스의 `.pingoose-source.json`은 설치 시 `config/installed.json`의 버전 기준이 됩니다. 업데이트 카드에는 커밋 메시지를 표시하고 빈 줄 뒤에 세션 리로드 안내를 둡니다.
+루트 `install.sh`는 로컬에서는 `src/scripts/install.sh`로 설치합니다. 단독 실행 시에는 원격 `main`의 커밋 SHA와 `worker/updater.py`를 받아 bootstrap을 실행합니다. 소스의 `.pingoose-source.json`은 설치 시 `config/installed.json`에 설치한 커밋 SHA로 기록됩니다.
+
+정식 버전과 한국어 업데이트 노트는 `src/config/release.json`에 둡니다. 첫 정식 버전은 `1.0.0`이며 GitHub 릴리스의 태그는 `v1.0.0`입니다. 다음 릴리스에서는 이 파일과 `metadata.json`의 GNOME용 정수 버전을 함께 올립니다. 기본 업데이트 채널은 GitHub의 정식 릴리스 태그를 확인하고, 설치에서는 태그가 가리킨 커밋과 패키지 버전을 검증합니다. 기존 브랜치 설정은 커밋 단위 업데이트를 유지합니다.
+
+`services/releaseNotes.js`는 패키지의 노트를 읽고 워커의 로컬 세션 식별을 사용합니다. GNOME 로그인마다 같은 릴리스 카드를 갱신하고, 새 버전이 처음 실행될 때만 배너도 표시합니다. 설치 직후에는 별도의 재로그인 안내 카드를 표시합니다. 로그인과 첫 실행의 중복 여부는 상태 디렉터리 아래 `pingoose/updates/notes.json`에 기록합니다.

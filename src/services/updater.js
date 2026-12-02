@@ -29,7 +29,7 @@ var Updater = class Updater {
                 );
             return;
         }
-        if (manual) this._notify('Checking for updates', 'Checking the configured GitHub branch…');
+        if (manual) this._notify('Checking for updates', 'Checking GitHub for a newer version…');
         this._run(
             'check',
             null,
@@ -40,7 +40,7 @@ var Updater = class Updater {
                 else if (manual && result.status === 'current')
                     this._notify(
                         'Pingoose is up to date',
-                        'No newer commit was found on the configured branch.'
+                        'No newer version was found.'
                     );
                 else if (manual && result.status === 'busy')
                     this._notify(
@@ -120,7 +120,9 @@ var Updater = class Updater {
         };
         this._notify(
             'A new version of Pingoose is available',
-            `${result.repository} · ${result.branch}\n${commit.sha.slice(0, 7)} · ${commit.message}\nUpdate now?`,
+            commit.version
+                ? `Pingoose ${commit.version} is available. Update now?`
+                : `${result.repository} · ${result.branch}\n${commit.sha.slice(0, 7)} · ${commit.message}\nUpdate now?`,
             [
                 ['Yes', () => answer(true)],
                 ['No', () => answer(false)],
@@ -131,7 +133,7 @@ var Updater = class Updater {
     _install(commit) {
         if (this.installing || !this._alive) return;
         this.installing = true;
-        this._notify('Updating Pingoose', 'Downloading and installing the approved commit…');
+        this._notify('Updating Pingoose', 'Downloading and installing the approved revision…');
         this._run('install', commit, (result) => {
             this.installing = false;
             if (result.status === 'installed') {

@@ -2,6 +2,9 @@
     margin-left: 5px;
     font-size: 0.85em;
 }
+.pingoose-timer-status {
+    font-size: 0.85em;
+}
 .pingoose-heading {
     font-weight: 800;
     font-size: 1.12em;
@@ -1085,8 +1088,30 @@
     background-color: rgba(22, 121, 107, 0.2);
 }
 
-.pingoose-logtime-column > .pingoose-heading {
-    padding: 6px 8px;
+.pingoose-clock-editor,
+.pingoose-clock-actions {
+    spacing: 6px;
+}
+.pingoose-clock-number,
+.pingoose-clock-field,
+.pingoose-clock-hint {
+    text-align: center;
+}
+.pingoose-clock-readout {
+    font-weight: bold;
+    font-size: 1.4em;
+}
+.pingoose-clock-weekdays {
+    spacing: 3px;
+}
+.pingoose-clock-day {
+    padding: 6px 4px;
+}
+.pingoose-heading.pingoose-clock-upcoming {
+    color: #85d6cb;
+}
+.pingoose-light .pingoose-heading.pingoose-clock-upcoming {
+    color: #16796b;
 }
 
 /* Use the same active palette as the other panel buttons. */
