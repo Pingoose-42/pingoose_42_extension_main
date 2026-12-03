@@ -90,10 +90,6 @@ var Controller = class Controller {
         }
         this._receivedNotificationIds ||= new Set();
         const release = message.category === 'release';
-        if (release && message.refresh === true) {
-            this._receivedNotificationIds.delete(message.id);
-            this._notifications = this._notifications.filter((row) => row.id !== message.id);
-        }
         if (release) {
             if (message.banner === true) this._showBanner(message);
         } else if (

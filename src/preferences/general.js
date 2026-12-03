@@ -1,8 +1,25 @@
 const { Gtk, Gio, GLib } = imports.gi;
-const Common = imports.misc.extensionUtils.getCurrentExtension().imports.preferences.common;
+const Me = imports.misc.extensionUtils.getCurrentExtension();
+const Common = Me.imports.preferences.common;
+
 function build(settings) {
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 18 });
-    Common.sectionHeading(box, 'Panel & Shortcuts', false);
+    let version = Me.metadata.version;
+    try {
+        const [, bytes] = GLib.file_get_contents(`${Me.path}/config/release.json`);
+        const release = JSON.parse(imports.byteArray.toString(bytes));
+        if (typeof release.version === 'string' && /^\d+\.\d+\.\d+$/.test(release.version))
+            version = release.version.replace(/\.0$/, '');
+    } catch (_) {
+        // Older packages can still display their GNOME extension version.
+    }
+    const github = new Gtk.LinkButton({
+        label: 'GitHub',
+        uri: 'https://github.com/Pingoose-42/pingoose_42_extension_main',
+        valign: Gtk.Align.CENTER,
+    });
+    Common.row(box, `Pingoose v${version}`, github);
+    Common.sectionHeading(box, 'Panel & Shortcuts');
     imports.misc.extensionUtils
         .getCurrentExtension()
         .imports.preferences.panelShortcut.append(box, settings);

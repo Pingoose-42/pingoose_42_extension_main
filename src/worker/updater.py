@@ -236,12 +236,16 @@ def check_release(config, state, path, api, current_version):
     return {'status': 'current'}
 
 
-def claim_notes(path, login, version):
+def claim_notes(path, version):
     previous = load_json(path, {})
-    if previous.get('session') == login and previous.get('version') == version:
+    versions = set(previous.get('versions', []))
+    if previous.get('version'):
+        versions.add(previous['version'])
+    if version in versions:
         return {'status': 'skipped'}
-    save_json(path, {'session': login, 'version': version})
-    return {'status': 'notes', 'banner': previous.get('version') != version}
+    versions.add(version)
+    save_json(path, {'versions': sorted(versions)})
+    return {'status': 'notes'}
 
 
 def check(config, state, path, login, api=github, force=False, installed=None, current_version=None):
@@ -359,7 +363,7 @@ def main(args):
         if args.action == 'notes':
             if not release_version(args.version):
                 raise UpdateError('Invalid release note version.')
-            return claim_notes(directory / 'notes.json', session_key(), args.version)
+            return claim_notes(directory / 'notes.json', args.version)
         config = configuration(root)
         state = load_json(path, {})
         if args.action == 'check':

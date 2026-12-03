@@ -11,7 +11,7 @@ var Controller = class Controller {
         this.notify = notify;
     }
 
-    showForLogin() {
+    showForVersion() {
         try {
             const target = Gio.File.new_for_path(`${Me.path}/config/release.json`);
             const [, bytes] = target.load_contents(null);
@@ -42,8 +42,7 @@ var Controller = class Controller {
                         id: `release:${release.version}`,
                         title: `Pingoose ${displayVersion(release.version)} · 업데이트 노트`,
                         body,
-                        refresh: true,
-                        banner: result.banner === true,
+                        banner: true,
                     });
                 } catch (error) {
                     logError(error, 'Unable to show Pingoose release notes');

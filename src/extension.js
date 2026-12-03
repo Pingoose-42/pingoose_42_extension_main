@@ -246,7 +246,7 @@ class Pingoose {
         evaluations.renderEvaluations();
         bridge.start();
         reset.request();
-        if (!reset.active) releaseNotes.showForLogin();
+        if (!reset.active) releaseNotes.showForVersion();
     }
 
     disable() {
