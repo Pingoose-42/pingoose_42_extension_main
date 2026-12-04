@@ -117,6 +117,7 @@
 .pingoose-light .popup-menu-content {
     background-color: #f6f7f9;
     color: #20252c;
+    border: 1px solid #3c3c3c;
 }
 .pingoose-light .popup-menu-item {
     color: #20252c;
@@ -570,6 +571,25 @@
 .pingoose-chat-entry-error {
     border: 1px solid #ff6464;
 }
+.pingoose-light .pingoose-chat-entry {
+    background-color: #ffffff;
+    border: 1px solid #aeb8c4;
+    color: #20252c;
+    selection-background-color: #2f7f74;
+    selected-color: #ffffff;
+}
+.pingoose-light .pingoose-chat-entry:hover,
+.pingoose-light .pingoose-chat-entry:focus {
+    background-color: #ffffff;
+    border-color: #16796b;
+    color: #20252c;
+}
+.pingoose-light .pingoose-chat-entry.pingoose-chat-entry-error {
+    border-color: #c92c36;
+}
+.pingoose-light .pingoose-chat-entry StLabel.hint-text {
+    color: #596673;
+}
 .pingoose-chat-send {
     min-width: 16px;
     padding: 0 12px;
@@ -633,6 +653,7 @@
 .pingoose-light .pingoose-chat-panel {
     background-color: #f6f7f9;
     color: #20252c;
+    border: 1px solid #3c3c3c;
 }
 .pingoose-chat-panel .pingoose-chat-chip-scroll {
     width: 292px;
@@ -1097,9 +1118,74 @@
 .pingoose-clock-hint {
     text-align: center;
 }
-.pingoose-clock-readout {
+.pingoose-clock-field.pingoose-alarm-name,
+.pingoose-alarm-name .pingoose-clock-hint {
+    text-align: left;
+}
+.pingoose-clock-schedule {
+    height: 36px;
+}
+.pingoose-alarm-controls {
+    spacing: 3px;
+    width: 84px;
+}
+.pingoose-alarm-controls .pingoose-visit-intra {
+    padding: 3px 8px;
+}
+.pingoose-clock-stepper {
+    spacing: 2px;
+}
+.pingoose-clock-number {
+    width: 52px;
+    padding: 0;
+    font-size: 27px;
     font-weight: bold;
-    font-size: 1.4em;
+}
+.pingoose-alarm-digits .pingoose-clock-number {
+    width: 62px;
+    font-size: 36px;
+}
+.pingoose-clock-number,
+.pingoose-clock-number:focus {
+    background-color: transparent;
+    border: 0;
+    box-shadow: none;
+    color: #ffffff;
+    text-shadow: none;
+}
+.pingoose-light .pingoose-clock-number {
+    color: #20252c;
+}
+.pingoose-clock-arrow {
+    padding: 1px 3px;
+    font-size: 14px;
+    color: #9299a3;
+}
+.pingoose-clock-arrow:hover,
+.pingoose-clock-arrow:focus {
+    color: #85d6cb;
+}
+.pingoose-light .pingoose-clock-arrow:hover,
+.pingoose-light .pingoose-clock-arrow:focus {
+    color: #16796b;
+}
+.pingoose-clock-colon {
+    spacing: 4px;
+}
+.pingoose-clock-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: #ffffff;
+}
+.pingoose-light .pingoose-clock-dot {
+    background-color: #20252c;
+}
+.pingoose-timer-controls {
+    width: 62px;
+}
+.pingoose-timer-controls .pingoose-visit-intra {
+    padding: 5px 4px;
 }
 .pingoose-clock-weekdays {
     spacing: 3px;

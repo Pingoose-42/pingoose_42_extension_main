@@ -1,7 +1,7 @@
 const { Clutter, St } = imports.gi;
 const Me = imports.misc.extensionUtils.getCurrentExtension();
 const Clock = Me.imports.models.alarmTimer;
-const { button, line, numeric } = Me.imports.ui.alarmTimerEditor;
+const { button, colon, line, numeric } = Me.imports.ui.alarmTimerEditor;
 
 var View = class View {
     constructor(clock, onChange) {
@@ -12,27 +12,19 @@ var View = class View {
         row.y_align = Clutter.ActorAlign.CENTER;
         this.root.add_child(row);
 
-        this.fields = line();
-        this.fields.x_expand = true;
-        this.fields.y_align = Clutter.ActorAlign.CENTER;
+        const fields = line();
+        fields.x_expand = true;
+        fields.x_align = fields.y_align = Clutter.ActorAlign.CENTER;
         this.inputs = ['Hours', 'Minutes', 'Seconds'].map((unit, index) => {
-            if (index)
-                this.fields.add_child(
-                    new St.Label({ text: ':', y_align: Clutter.ActorAlign.CENTER })
-                );
-            return numeric(this.fields, unit, 0, 0, index ? 59 : 999);
+            if (index) fields.add_child(colon());
+            return numeric(fields, unit, 0, 0, index ? 59 : 999);
         });
-        row.add_child(this.fields);
-        this.readout = new St.Label({
-            style_class: 'pingoose-clock-readout',
-            x_expand: true,
-            x_align: Clutter.ActorAlign.CENTER,
-            y_align: Clutter.ActorAlign.CENTER,
-            visible: false,
-        });
-        row.add_child(this.readout);
+        row.add_child(fields);
 
-        const actions = new St.BoxLayout({ vertical: true, style_class: 'pingoose-clock-actions' });
+        const actions = new St.BoxLayout({
+            vertical: true,
+            style_class: 'pingoose-clock-actions pingoose-timer-controls',
+        });
         this.start = button('Start', () =>
             this.perform(() => {
                 const duration = this.clock.timer ? 0 : this.duration();
@@ -75,14 +67,16 @@ var View = class View {
     }
 
     update(timer, seconds) {
-        if (!timer && this.active) this.clearInputs();
-        this.active = !!timer;
-        this.fields.visible = !timer;
-        this.readout.visible = !!timer;
+        const active = !!timer;
+        if (active !== this.active) {
+            for (const input of this.inputs) input.setEditable(!active);
+            if (!active && this.active) this.clearInputs();
+            this.active = active;
+        }
         this.start.label = !timer ? 'Start' : timer.startedAt === null ? 'Resume' : 'Pause';
         if (timer) {
-            const text = Clock.timerParts(seconds).map((part) => String(part).padStart(2, '0'));
-            this.readout.text = text.join(' : ');
+            const parts = Clock.timerParts(seconds);
+            this.inputs.forEach((input, index) => input.showValue(parts[index]));
         }
     }
 };

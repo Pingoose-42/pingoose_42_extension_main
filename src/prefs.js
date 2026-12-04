@@ -67,5 +67,6 @@ function buildPrefsWidget() {
     });
     syncHidden();
     preferences.hiddenAccess.attach(tabs, settings);
+    preferences.colorMode.attach(tabs, settings);
     return tabs;
 }
