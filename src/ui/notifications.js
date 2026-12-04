@@ -350,7 +350,7 @@ var Controller = class Controller {
         card.add_child(
             new St.Label({
                 text: notification.category === 'release'
-                    ? notification.title || 'Pingoose 업데이트'
+                    ? notification.title || 'Pingoose Update'
                     : notification.id?.startsWith('start:')
                       ? `42 · ${notification.id.startsWith('start:agenda:') ? 'Agenda starting soon' : 'Evaluation starting soon'}`
                       : notification.test

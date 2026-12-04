@@ -40,7 +40,7 @@ var Controller = class Controller {
                         type: 'notification',
                         category: 'release',
                         id: `release:${release.version}`,
-                        title: `Pingoose ${displayVersion(release.version)} · 업데이트 노트`,
+                        title: `Pingoose ${displayVersion(release.version)} · Release Notes`,
                         body,
                         banner: true,
                     });
@@ -58,8 +58,8 @@ var Controller = class Controller {
             type: 'notification',
             category: 'release',
             id: `release-installed:${release.version}`,
-            title: `Pingoose ${displayVersion(release.version)} 설치 완료`,
-            body: '새 버전을 적용하려면 GNOME 세션에서 로그아웃한 뒤 다시 로그인하세요.',
+            title: `Pingoose ${displayVersion(release.version)} Installed`,
+            body: 'Restart your GNOME session to apply the update.',
         });
     }
 
